@@ -166,10 +166,10 @@ class Asset
 		return $errors;
 	}
 
-	public function validateStatus(array $normalized)
+	public function validateStatus(int $id, array $normalized): array
 	{
-		$stmt = $this->conn->prepare('select * from assets where serial_number = ?');
-		$stmt->execute([$normalized['serial_number']]);
+		$stmt = $this->conn->prepare('select * from assets where id = ?');
+		$stmt->execute([$id]);
 		$asset = $stmt->fetch(PDO::FETCH_ASSOC);
 		$errors = [];
 
@@ -224,9 +224,7 @@ class Asset
 	public function update(int $id, array $asset): bool
 	{
 		$normalized = $this->normalizeInput($asset);
-		$errors = $this->validate($normalized, $id);
-
-		$errors = $this->validateStatus($normalized);
+		$errors = $this->validate($normalized, $id) + $this->validateStatus($id, $normalized);
 
 		if (!empty($errors)) {
 			throw new InvalidArgumentException(implode(' ', $errors));
@@ -479,16 +477,21 @@ class Asset
 	{
 		middleware('auth');
 
-		$assetId = (int) $_GET['id'] ?? 1;
+		$assetId = (int) ($_GET['id'] ?? 0);
 
 		$asset = $this->find($assetId);
-		$vendor = $this->find($asset['vendor_id']);
+		if ($asset === []) {
+			view(404);
+			exit;
+		}
+
+		$vendor = (new Vendor($this->conn))->find($asset['vendor_id']) ?: ['name' => 'N/A'];
 
 		$assetData = [
-			'invoice_number' => 'INV-2026-' . $asset['id'],
+			'invoice_number' => 'INV-' . date('Y', strtotime($asset['purchase_date'])) . '-' . $asset['id'],
 			'invoice_date' => $asset['purchase_date'],
 
-			'company' => 'DayDreamSoft PVT LTD.',
+			'company' => $_ENV['COMPANY_NAME'] ?? 'Your Company',
 
 			'vendor' => $vendor['name'],
 			'vendor_address' => $vendor['address'] ?? 'N/A',

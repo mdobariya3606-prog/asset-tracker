@@ -68,7 +68,7 @@ class ForgotPasswordEmail
             $generatedCode = $this->generateFPHash($user_id);
 
             $link =
-                "https://asset-tracker.page.gd/index.php" .
+                rtrim($_ENV['APP_URL'] ?? 'http://localhost:8000', '/') . "/index.php" .
                 "?route=reset-password" .
                 "&id={$generatedCode['id']}" .
                 "&code=" . urlencode($generatedCode['code']);

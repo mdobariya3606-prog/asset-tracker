@@ -427,7 +427,7 @@ class EditUserController
 
 		$success = $this->user->update($id, $data);
 
-		if ($data['password']) {
+		if (!empty($data['password'])) {
 			(new AuditLog($this->conn))->log(
 				'PASSWORD_CHANGE',
 				null,
@@ -454,6 +454,11 @@ class EditUserController
 		array $getParams,
 		bool $deletePerm = false
 	) {
+		if (!Csrf::validate($_POST['csrf_token'] ?? null)) {
+			view(403);
+			exit;
+		}
+
 		middleware('hr');
 
 		$id = (int) ($getParams['id'] ?? 0);
@@ -483,6 +488,13 @@ class EditUserController
 			exit;
 		}
 
+		if ($id === (int) $_SESSION['user_id']) {
+			$_SESSION['login_error'] = 'You cannot delete your own account.';
+
+			route('users');
+			exit;
+		}
+
 		if ($this->user->hasIssuedAssets($id)) {
 			$_SESSION['login_error'] =
 				'Cannot delete user: This user currently has assigned/issued assets. Please return all assets before deleting.';
@@ -504,13 +516,15 @@ class EditUserController
 					'/../../../storage/profile_images/' .
 					$targetUser['profile_image'];
 
-				if (file_exists($path)) {
+				if (!empty($targetUser['profile_image']) && is_file($path)) {
 					unlink($path);
 				}
 
 				$this->conn->commit();
 			} catch (Exception $e) {
 				$this->conn->rollBack();
+				logError($e);
+				$_SESSION['login_error'] = 'This user could not be deleted.';
 			}
 		} else {
 			if ($this->softDelete($id)) {

@@ -71,54 +71,36 @@ class CreateUserController
 
 		try {
 			$file = $_FILES['profile_image'] ?? null;
-			$result = $this->register($postData);
+			$result = $this->register($postData, $file);
 
 			if ($result['success']) {
 				$userId = $result['user_id'];
 
 				if ($file && $file['error'] === UPLOAD_ERR_OK) {
-					$allowed = [
-						'image/jpeg',
-						'image/png',
-						'image/webp',
-					];
+					$ext = pathinfo(
+						$file['name'],
+						PATHINFO_EXTENSION
+					);
 
-					$maxSize = 2 * 1024 * 1024;
+					$filename =
+						"profile_{$userId}." . strtolower($ext);
 
-					if (!in_array($file['type'], $allowed, true)) {
+					$dest =
+						__DIR__ .
+						'/../../../storage/profile_images/' .
+						$filename;
+
+					if (!move_uploaded_file(
+						$file['tmp_name'],
+						$dest
+					)) {
 						$result['success'] = false;
 						$result['errors']['profile_image'] =
-							'Invalid file type. Allowed: jpg, jpeg, png, webp.';
-					} elseif ($file['size'] > $maxSize) {
-						$result['success'] = false;
-						$result['errors']['profile_image'] =
-							'File exceeds maximum size of 2 MB.';
+							'Failed to move uploaded file.';
 					} else {
-						$ext = pathinfo(
-							$file['name'],
-							PATHINFO_EXTENSION
-						);
-
-						$filename =
-							"profile_{$userId}." . strtolower($ext);
-
-						$dest =
-							__DIR__ .
-							'/../../../storage/profile_images/' .
-							$filename;
-
-						if (!move_uploaded_file(
-							$file['tmp_name'],
-							$dest
-						)) {
-							$result['success'] = false;
-							$result['errors']['profile_image'] =
-								'Failed to move uploaded file.';
-						} else {
-							$this->user->update($userId, [
-								'profile_image' => $filename,
-							]);
-						}
+						$this->user->update($userId, [
+							'profile_image' => $filename,
+						]);
 					}
 				}
 
@@ -175,9 +157,9 @@ class CreateUserController
 	 * USER REGISTRATION
 	 * ========================================================= */
 
-	public function register(array $data): array
+	public function register(array $data, ?array $file = null): array
 	{
-		$errors = $this->user->validate($data);
+		$errors = $this->user->validate($data, false, null, $file);
 		$roleErrors = $this->validateAssignedRole($data);
 
 		$errors = array_merge($errors, $roleErrors);

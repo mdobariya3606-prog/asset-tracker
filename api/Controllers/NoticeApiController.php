@@ -14,23 +14,26 @@ final class NoticeApiController extends BaseApiController
 {
     public function handle(?string $action, string $method, array $query, array $body): never
     {
-        $this->requireAuth();
+        $viewer = $this->requireAuth();
         $model = new Notice($this->conn);
 
         if ($action === 'mark-confirmed') {
             // Confirmation is limited to the logged-in user's recipient row.
-            if ($method !== 'GET' && $method !== 'PATCH') Response::error('METHOD_NOT_ALLOWED', 'Use GET or PATCH to confirm a notice.', 405);
+            if ($method !== 'PATCH') Response::error('METHOD_NOT_ALLOWED', 'Use PATCH to confirm a notice.', 405);
             $id = $this->id($query);
             $stmt = $this->conn->prepare('UPDATE notice_recipients SET confirmed_at = COALESCE(confirmed_at, NOW()) WHERE employee_id = ? AND notice_id = ?');
             $stmt->execute([(int)$_SESSION['user_id'], $id]);
             Response::send(['id' => $id, 'confirmed' => $stmt->rowCount() > 0]);
         }
-        if ($action === 'show' || ($action === null && isset($query['id']))) {
-            $notice = $model->find($this->id($query));
+        if ($method === 'GET' && ($action === 'show' || ($action === null && isset($query['id'])))) {
+            $id = $this->id($query);
+            $visible = $viewer['role'] === 'ADMIN' || in_array($id, array_map('intval', array_column($model->all(), 'id')), true);
+            $notice = $visible ? $model->find($id) : null;
             $this->one($notice ? $notice : [], 'NOTICE_NOT_FOUND', 'Notice');
         }
         if ($method === 'GET') Response::send($model->all());
         if ($method === 'POST') {
+            $this->requireRole('HR');
             // A notice without an employee_id is broadcast to all users;
             // providing employee_id creates a personal notice.
             $titleId = filter_var($body['title_id'] ?? null, FILTER_VALIDATE_INT);
@@ -55,9 +58,14 @@ final class NoticeApiController extends BaseApiController
                 throw $exception;
             }
         }
+        // Editing and deleting notices is for administrators, as on the website.
+        $this->requireRole();
+
         if ($method === 'PATCH') {
             $id = $this->id($query);
-            if (!$model->update($id, $body)) Response::error('NOTICE_NOT_FOUND', 'Notice not found.', 404);
+            $current = $model->find($id);
+            if (!$current) Response::error('NOTICE_NOT_FOUND', 'Notice not found.', 404);
+            if (!$model->update($id, $body + $current)) Response::error('NOTICE_NOT_FOUND', 'Notice not found.', 404);
             Response::send($model->find($id));
         }
         if ($method === 'DELETE') {

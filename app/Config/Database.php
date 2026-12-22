@@ -13,13 +13,15 @@ class Database
 	{
 		try {
 			$this->conn = new PDO(
-				"mysql:host={$_ENV['DB_HOST']};dbname={$_ENV['DB_NAME']}",
+				"mysql:host={$_ENV['DB_HOST']};dbname={$_ENV['DB_NAME']};charset=utf8mb4",
 				$_ENV['DB_USERNAME'],
 				$_ENV['DB_PASSWORD'],
 				[
 					PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
 				]
 			);
+			// Expiry times are written by PHP and compared by MySQL, so both must agree on the time.
+			$this->conn->exec("SET time_zone = '" . date('P') . "'");
 		} catch (Exception $e) {
 			logError($e);
 			view(500);

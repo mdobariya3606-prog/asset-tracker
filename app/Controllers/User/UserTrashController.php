@@ -2,6 +2,7 @@
 
 namespace App\Controllers\User;
 
+use App\helpers\Csrf;
 use App\Models\User;
 use PDO;
 
@@ -43,8 +44,25 @@ class UserTrashController
 
     public function restore(int $userId)
     {
-        if (empty($userId)) {
+        if (!Csrf::validate($_POST['csrf_token'] ?? null)) {
+            view(403);
+            exit;
+        }
+
+        middleware('hr');
+
+        $user = $this->userModel->find($userId)[0] ?? null;
+
+        if ($user === null) {
             view(404);
+            exit;
+        }
+
+        // The same rule as deleting: HR and managers can't touch senior accounts.
+        $role = strtoupper($_SESSION['user_role']);
+
+        if ($role !== 'ADMIN' && $user['role'] !== 'EMPLOYEE') {
+            view(403);
             exit;
         }
 

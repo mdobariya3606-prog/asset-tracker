@@ -100,6 +100,17 @@
             padding: 0 34px 30px;
         }
 
+        .action-form {
+            display: contents;
+        }
+
+        .actions button {
+            font-family: inherit;
+            cursor: pointer;
+            border: 0;
+        }
+
+        .actions button,
         .actions a {
             flex: 1 1 140px;
             padding: 12px 16px;
@@ -214,27 +225,27 @@
                     Reset Password
                 </a>
 
-                <a class="delete"
-                    href="index.php?route=users/delete&id=<?= (int)$user['id'] ?>"
-                    onclick="return confirm('Are you sure you want to delete this user?');">
-                    Delete Profile
-                </a>
+                <form class="action-form" method="post" action="index.php?route=users/delete&id=<?= (int)$user['id'] ?>"
+                    onsubmit="return confirm('Delete this user? You can restore them later.');">
+                    <?= \App\helpers\Csrf::field() ?>
+                    <button type="submit" class="delete">Delete Profile</button>
+                </form>
 
             <?php elseif ($canManageResetOrDelete && $isDeleted): ?>
-                <a class="delete"
-                    href="index.php?route=users/restore&id=<?= (int)$user['id'] ?>"
-                    onclick="return confirm('Are you sure you want to restore back this user?');">
-                    Restore User
-                </a>
-                <a class="delete"
-                    href="index.php?route=users/delete/per&id=<?= (int)$user['id'] ?>"
-                    onclick="return confirm('Are you sure you want to delete this user permanantly?');">
-                    Delete permanently
-                </a>
+                <form class="action-form" method="post" action="index.php?route=users/restore&id=<?= (int)$user['id'] ?>"
+                    onsubmit="return confirm('Restore this user?');">
+                    <?= \App\helpers\Csrf::field() ?>
+                    <button type="submit" class="delete">Restore User</button>
+                </form>
+                <form class="action-form" method="post" action="index.php?route=users/delete/per&id=<?= (int)$user['id'] ?>"
+                    onsubmit="return confirm('Permanently delete this user? This cannot be undone.');">
+                    <?= \App\helpers\Csrf::field() ?>
+                    <button type="submit" class="delete">Delete permanently</button>
+                </form>
             <?php endif; ?>
         </nav>
     </main>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@0.460.0"></script>
     <script>
         lucide.createIcons();
     </script>

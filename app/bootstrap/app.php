@@ -1,6 +1,8 @@
 <?php
 
-session_start();
+require_once __DIR__ . '/../helpers/session.php';
+
+startSecureSession();
 
 use App\Config\Database;
 use App\Models\User;

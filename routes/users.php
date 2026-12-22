@@ -23,8 +23,8 @@ switch ("$method:$route") {
         (new UserTrashController($conn))->trash();
         return true;
 
-    case 'GET:users/restore':
-        (new UserTrashController($conn))->restore($_GET['id']);
+    case 'POST:users/restore':
+        (new UserTrashController($conn))->restore((int) ($_GET['id'] ?? 0));
         return true;
 
     case 'GET:users/create':
@@ -55,21 +55,16 @@ switch ("$method:$route") {
         (new ResetPasswordController($conn))->store($_GET, $_POST);
         return true;
 
-    case 'GET:users/delete':
+    case 'POST:users/delete':
         (new EditUserController($conn))->destroy($_GET);
         return true;
 
-    case 'GET:users/delete/per':
+    case 'POST:users/delete/per':
         (new EditUserController($conn))->destroy($_GET, true);
         return true;
 
     case 'GET:users/designations':
         (new Designation($conn))->getDesignations();
-        return true;
-
-    case 'GET:chart':
-        require_once __DIR__ . '/../public/testing/chart.php';
-        exit;
-}
+        return true;}
 
 return false;

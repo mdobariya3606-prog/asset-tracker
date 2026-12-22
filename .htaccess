@@ -1,0 +1,7 @@
+# Only index.php, api.php, the stylesheets and uploaded images are public.
+Options -Indexes
+RewriteEngine On
+RewriteRule ^(app|database|logs|routes|tests|vendor|api|resources/views)(/|$) - [F,L]
+RewriteRule (^|/)\. - [F,L]
+RewriteRule ^(composer\.(json|lock)|README\.md)$ - [F,L]
+RewriteRule ^storage/.*\.(php\d?|phtml|phar)$ - [F,L,NC]

@@ -23,20 +23,15 @@ switch ("$method:$route") {
         return true;
 
     case 'GET:assets/request':
-        (new AssetRequest($conn))->create($_GET['id']);
+        (new AssetRequest($conn))->create((int) ($_GET['id'] ?? 0));
         return true;
 
     case 'POST:assets/request':
-        (new RequestAssetController($conn))->store($_GET['id'], $_POST);
+        (new RequestAssetController($conn))->store((int) ($_GET['id'] ?? 0), $_POST);
         return true;
 
-    case 'GET:assets/requests/cancel':
+    case 'POST:assets/requests/cancel':
         (new ManageRequestController($conn))->cancel();
-        return true;
-
-    case 'GET:assets/requests/overdue':
-        require __DIR__ . '/../public/testing/overdue.php';
-        return true;
-}
+        return true;}
 
 return false;

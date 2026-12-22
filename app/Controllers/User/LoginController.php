@@ -32,8 +32,8 @@ class LoginController
 			$tokenHash = hash('sha256', $_COOKIE['remember_token']);
 			$user = $this->user->findByRememberToken($tokenHash);
 
-			if ($user) {
-				session_regenerate_id();
+			if ($user && empty($user['deleted_at'])) {
+				session_regenerate_id(true);
 
 				$_SESSION['user_id'] = $user['id'];
 				$_SESSION['user_name'] = $user['name'];
@@ -174,7 +174,7 @@ class LoginController
 		$this->limiter->clear($throttleComboKey);
 		$this->limiter->clear($throttleIpKey);
 
-		if ($data['remember'] === 'on') {
+		if (($data['remember'] ?? '') === 'on') {
 			$token = bin2hex(random_bytes(32));
 
 			setcookie(
@@ -195,7 +195,7 @@ class LoginController
 			);
 		}
 
-		session_regenerate_id();
+		session_regenerate_id(true);
 
 		$_SESSION['user_id'] = $user['id'];
 		$_SESSION['user_name'] = $user['name'];
