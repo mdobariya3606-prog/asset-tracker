@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Api\Controllers;
 
 use Api\Response;
+use App\Models\User;
 use PDO;
 
 /**
@@ -19,12 +20,39 @@ abstract class BaseApiController
     {
     }
 
-    protected function requireAuth(): void
+    /**
+     * Returns the signed-in user, re-read from the database so that a deleted
+     * account or a changed role takes effect on the next request.
+     */
+    protected function requireAuth(): array
     {
-        // The API uses the same PHP session as the existing web application.
-        if (empty($_SESSION['user_id'])) {
+        $user = empty($_SESSION['user_id'])
+            ? null
+            : ((new User($this->conn))->find((int)$_SESSION['user_id'])[0] ?? null);
+
+        if ($user === null || !empty($user['deleted_at'])) {
             Response::error('AUTHENTICATION_REQUIRED', 'Authentication is required.', 401);
         }
+
+        $_SESSION['user_role'] = $user['role'];
+
+        return $user;
+    }
+
+    /** Allows only the given roles. Administrators are always allowed. */
+    protected function requireRole(string ...$roles): void
+    {
+        if (!in_array($this->requireAuth()['role'], ['ADMIN', ...$roles], true)) {
+            Response::error('FORBIDDEN', 'You do not have permission to do this.', 403);
+        }
+    }
+
+    /** Removes credentials before a user record leaves the server. */
+    protected function publicUser(array $user): array
+    {
+        unset($user['password'], $user['remember_token']);
+
+        return $user;
     }
 
     protected function id(array $query, string $key = 'id'): int

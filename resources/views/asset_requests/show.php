@@ -102,6 +102,17 @@
             padding: 0 34px 30px;
         }
 
+        .action-form {
+            display: contents;
+        }
+
+        .actions button {
+            font-family: inherit;
+            cursor: pointer;
+            border: 0;
+        }
+
+        .actions button,
         .actions a {
             flex: 1 1 140px;
             padding: 12px 16px;
@@ -287,16 +298,15 @@
                 && ($assetRequest['status'] === 'PENDING'
                     || $assetRequest['status'] === 'APPROVED')
             ) { ?>
-                <a
-                    class="cancel"
-                    href="index.php?route=assets/requests/cancel&id=<?= (int)$assetRequest['id'] ?>"
-                    onclick="return confirm('Are you sure you want to cancel this request?');">
-                    Cancel Request
-                </a>
+                <form class="action-form" method="post" action="index.php?route=assets/requests/cancel&id=<?= (int)$assetRequest['id'] ?>"
+                    onsubmit="return confirm('Cancel this request?');">
+                    <?= \App\helpers\Csrf::field() ?>
+                    <button type="submit" class="cancel">Cancel Request</button>
+                </form>
             <?php } ?>
         </nav>
     </main>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@0.460.0"></script>
     <script>
         lucide.createIcons();
     </script>

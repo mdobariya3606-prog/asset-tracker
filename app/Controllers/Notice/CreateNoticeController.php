@@ -123,6 +123,8 @@ class CreateNoticeController
 
     public function store(array $postData)
     {
+        middleware('hr');
+
         if (!Csrf::validate($_POST['csrf_token'] ?? null)) {
             view(403);
             exit;

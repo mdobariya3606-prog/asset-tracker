@@ -27,6 +27,7 @@ final class DepartmentApiController extends BaseApiController
         }
         
         if ($method === 'POST') {
+            $this->requireRole();
             // Reuse the application's model validation before inserting.
             $errors = $model->validate($body);
             if ($errors !== []) {

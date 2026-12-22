@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Config\Database;
-use App\Models\AuditLog;
 use App\Models\ForgotPassword;
 use App\Models\User;
 use DateTime;
@@ -58,16 +57,14 @@ class ResetPasswordService
         $this->userModel->update($user['id'], [
             'password' => $password,
         ]);
-
-        $conn = (new Database())->getConnection();
-
-        ((new AuditLog($conn))->log('PASSWORD_CHANGE', null, $userId));
     }
 
-    public function removeToken(int $id) {
+    /** Clears every outstanding link for the user, not just the one that was used. */
+    public function removeTokens(int $userId): bool
+    {
         $conn = (new Database())->getConnection();
 
-        $stmt = $conn->prepare('delete from forgot_password where id = ?');
-        return $stmt->execute([$id]);
+        $stmt = $conn->prepare('delete from forgot_password where user_id = ?');
+        return $stmt->execute([$userId]);
     }
 }

@@ -37,7 +37,7 @@ switch ("$method:$route") {
         (new \App\Controllers\Notice\EditNoticeController($conn))->destroy($_GET);
         return true;
 
-    case 'GET:notices/mark-confirmed':
+    case 'POST:notices/mark-confirmed':
         (new Notice($conn))->markConfirmed();
         return true;
 }

@@ -22,6 +22,7 @@ final class DesignationApiController extends BaseApiController
             Response::send($model->all());
         }
         if ($method === 'POST') {
+            $this->requireRole();
             $errors = $model->validate($body);
             if ($errors !== []) {
                 Response::error('VALIDATION_FAILED', 'Designation validation failed.', 422, $errors);

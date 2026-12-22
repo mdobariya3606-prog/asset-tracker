@@ -881,7 +881,7 @@ use App\helpers\Csrf;
         <div id="exportLoaderText" style="font-size: 14px; font-weight: 600;">Generating report...</div>
     </div>
 
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@0.460.0"></script>
     <script>
         lucide.createIcons();
     </script>

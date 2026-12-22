@@ -548,11 +548,15 @@ $canAdd = $role !== 'EMPLOYEE';
 
                         const response = await fetch(
                             `index.php?route=notices/mark-confirmed&id=${encodeURIComponent(noticeId)}`, {
-                                method: 'GET',
+                                method: 'POST',
 
                                 headers: {
                                     'X-Requested-With': 'XMLHttpRequest'
-                                }
+                                },
+
+                                body: new URLSearchParams({
+                                    csrf_token: <?= json_encode(\App\helpers\Csrf::token()) ?>
+                                })
                             }
                         );
 
@@ -663,7 +667,7 @@ $canAdd = $role !== 'EMPLOYEE';
         });
     </script>
 
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@0.460.0"></script>
     <script>
         lucide.createIcons();
     </script>

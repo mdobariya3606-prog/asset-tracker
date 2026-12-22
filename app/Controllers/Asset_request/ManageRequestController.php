@@ -55,6 +55,8 @@ class ManageRequestController
 
 	public function update(int $requestId, array $inputAssetRequest)
 	{
+		middleware('manager');
+
 		if (!Csrf::validate($_POST['csrf_token'] ?? null)) {
 			view(403);
 			exit;
@@ -150,6 +152,11 @@ class ManageRequestController
 
 	public function cancel()
 	{
+		if (!Csrf::validate($_POST['csrf_token'] ?? null)) {
+			view(403);
+			exit;
+		}
+
 		middleware('auth');
 
 		if (empty($_GET['id'])) {

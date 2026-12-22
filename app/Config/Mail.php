@@ -12,8 +12,6 @@ class Mail
     public function __construct()
     {
         $this->mailer = new PHPMailer(true);
-
-        $this->configure();
     }
 
     private function configure()
@@ -42,6 +40,8 @@ class Mail
         string $body
     ): bool {
         try {
+            // Configured here so that missing mail settings can't break other pages.
+            $this->configure();
             $this->mailer->addAddress($to);
             $this->mailer->Subject = $subject;
             $this->mailer->Body = $body;

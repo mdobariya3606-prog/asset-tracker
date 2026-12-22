@@ -93,6 +93,8 @@ class User
 		if (!empty($user['password'])) {
 			$setClauses[] = 'password = :password';
 			$params['password'] = password_hash($user['password'], PASSWORD_DEFAULT);
+			// Sign out remembered devices when the password changes.
+			$setClauses[] = 'remember_token = NULL';
 		}
 
 		// Nothing to update — avoid running an empty/invalid SQL statement
@@ -151,7 +153,7 @@ class User
 	 */
 	public function resetPassword(int $id, string $password): bool
 	{
-		$stmt = $this->conn->prepare('UPDATE users SET password = :password WHERE id = :id');
+		$stmt = $this->conn->prepare('UPDATE users SET password = :password, remember_token = NULL WHERE id = :id');
 		return $stmt->execute([
 			'password' => password_hash($password, PASSWORD_DEFAULT),
 			'id' => $id,
@@ -593,10 +595,7 @@ class User
 
 	/**
 	 * Store a "remember me" token for persistent login.
-	 * NOTE: token is stored as-is here — see removeRememberToken()
-	 * and findByRememberToken(), which expect a hashed token. Confirm
-	 * the caller hashes $token before passing it in, or this is
-	 * inconsistent with the other two methods.
+	 * Expects a SHA-256 hash of the token, never the token itself.
 	 */
 	public function saveRememberToken($userId, $token)
 	{

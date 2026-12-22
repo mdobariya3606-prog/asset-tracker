@@ -16,10 +16,11 @@ final class AssetApiController extends BaseApiController
         $model = new Asset($this->conn);
         // Action routes are delegated to their own controller instead of
         // mixing asset-request logic into this asset controller.
-        if ($action === 'show' || ($action === null && isset($query['id']))) {
+        if ($method === 'GET' && ($action === 'show' || ($action === null && isset($query['id'])))) {
             $this->one($model->find($this->id($query)), 'ASSET_NOT_FOUND', 'Asset');
         }
         if ($action === 'history') {
+            $this->requireRole('MANAGER');
             Response::send($model->getAssignmentHistory($this->id($query)));
         }
         if ($action === 'requests') {
@@ -34,6 +35,9 @@ final class AssetApiController extends BaseApiController
             $data = $model->all(isset($query['category_id']) ? (int)$query['category_id'] : null, $query['status'] ?? null, $query['search'] ?? null);
             Response::send($data, 200, ['count' => count($data)]);
         }
+        // Everything below changes assets.
+        $this->requireRole('MANAGER');
+
         if ($method === 'POST') {
             // Validate first; only valid data reaches the model's insert method.
             $errors = $model->validate($body);
@@ -43,14 +47,21 @@ final class AssetApiController extends BaseApiController
         if ($method === 'PUT' || $method === 'PATCH') {
             // PUT and PATCH both use the existing partial update model method.
             $id = $this->id($query);
-            if (!$model->find($id)) Response::error('ASSET_NOT_FOUND', 'Asset not found.', 404);
-            $model->update($id, $body);
+            $current = $model->find($id);
+            if (!$current) Response::error('ASSET_NOT_FOUND', 'Asset not found.', 404);
+            // Assignment changes only through an asset request.
+            unset($body['assignee_id']);
+            $asset = [...$current, ...$body];
+            $errors = $model->validate($asset, $id) + $model->validateStatus($id, $asset);
+            if ($errors !== []) Response::error('VALIDATION_FAILED', 'Asset validation failed.', 422, $errors);
+            $model->update($id, $asset);
             Response::send($model->find($id));
         }
         if ($method === 'DELETE') {
             // Confirm the record exists before deleting it.
             $id = $this->id($query);
             if (!$model->find($id)) Response::error('ASSET_NOT_FOUND', 'Asset not found.', 404);
+            if ($model->isIssued($id)) Response::error('ASSET_ISSUED', 'The asset must be returned before it can be deleted.', 409);
             $model->delete($id);
             Response::send(['id' => $id, 'deleted' => true]);
         }

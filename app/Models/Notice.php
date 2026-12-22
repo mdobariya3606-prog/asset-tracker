@@ -73,6 +73,13 @@ class Notice
     public function markConfirmed()
     {
 
+        middleware('auth');
+
+        if (!\App\helpers\Csrf::validate($_POST['csrf_token'] ?? null)) {
+            view(403);
+            exit;
+        }
+
         if (empty($_GET['id']) || !isset($_GET['id'])) {
             view(404);
             exit;

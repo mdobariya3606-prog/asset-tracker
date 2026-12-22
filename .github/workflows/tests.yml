@@ -1,0 +1,40 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  end-to-end:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: test
+          MYSQL_DATABASE: asset_tracker
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping -ptest" --health-interval=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_mysql, mbstring, gd, zip
+      - run: composer install --no-interaction --prefer-dist
+      - run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
+      - run: |
+          sed -e 's/^DB_HOST=.*/DB_HOST=127.0.0.1/' -e 's/^DB_PASSWORD=.*/DB_PASSWORD=test/' .env.example > .env
+          mysql -h 127.0.0.1 -uroot -ptest asset_tracker < database/schema.sql
+          mysql -h 127.0.0.1 -uroot -ptest asset_tracker < database/seed.sql
+      - name: Run the end-to-end tests
+        run: |
+          php -d display_errors=1 -S 127.0.0.1:8099 router.php > server.log 2>&1 &
+          sleep 2
+          php tests/end-to-end.php
+      - if: failure()
+        run: tail -40 server.log; tail -60 logs/errors.log || true

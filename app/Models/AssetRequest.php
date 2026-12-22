@@ -19,6 +19,8 @@ class AssetRequest
 
 	public function create(int $id)
 	{
+		middleware('auth');
+
 		$this->assetModel->checkAvailabity($id);
 		
 		$isAlreadyRequested = (new SelectAssetController($this->conn))->isAlreadyRequested();

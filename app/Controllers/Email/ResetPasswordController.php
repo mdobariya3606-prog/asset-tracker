@@ -46,8 +46,8 @@ class ResetPasswordController
 
     public function resetPassword(array $data)
     {
-        $id = (int) $data['id'];
-        $code = $data['code'];
+        $id = (int) ($data['id'] ?? 0);
+        $code = (string) ($data['code'] ?? '');
 
         try {
             $this->resetPasswordService->verifyRequest($id, $code);
@@ -75,8 +75,8 @@ class ResetPasswordController
             exit;
         }
 
-        $id = (int) $getData['id'];
-        $code = $getData['code'];
+        $id = (int) ($getData['id'] ?? 0);
+        $code = (string) ($getData['code'] ?? '');
 
         try {
             $reset = $this->resetPasswordService->verifyRequest(
@@ -117,7 +117,7 @@ class ResetPasswordController
             exit;
         }
 
-        $this->resetPasswordService->removeToken($id);
+        $this->resetPasswordService->removeTokens((int) $reset['user_id']);
 
         $_SESSION['success'] = 'Password updated successfully.';
 
@@ -128,7 +128,7 @@ class ResetPasswordController
         );
 
         route(
-            $_SESSION['user_id']
+            !empty($_SESSION['user_id'])
                 ? 'users'
                 : 'login'
         );
